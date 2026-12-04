@@ -82,6 +82,15 @@ jobs:
       - name: Build web Debian package
         run: bash packaging/linux/build-deb.sh "${{ github.event.release.tag_name }}"
 
+      - name: Validate web Debian package and service
+        shell: bash
+        run: |
+          dpkg-deb --info dist/simplxdms-web_*.deb
+          mkdir -p target/package-verify/usr/lib/systemd/system
+          dpkg-deb --extract dist/simplxdms-web_*.deb target/package-verify
+          cp target/package-verify/lib/systemd/system/simplxdms-web.service target/package-verify/usr/lib/systemd/system/
+          systemd-analyze verify --root="$PWD/target/package-verify" simplxdms-web.service
+
       - name: Upload web package
         uses: softprops/action-gh-release@v2
         with:

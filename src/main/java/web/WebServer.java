@@ -18,6 +18,7 @@ import service.WettkampfImportService;
 import service.WettkampfService;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -34,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.nio.file.attribute.PosixFilePermission;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Small same-origin web front end for the existing optimization services. */
@@ -63,8 +65,12 @@ public final class WebServer {
 
     public static void main(String[] args) throws Exception {
         ServerLogging.configure();
-        int port = Integer.parseInt(System.getProperty("simplxdms.port", "8080"));
+        int port = Integer.parseInt(System.getProperty("simplxdms.port",
+                System.getenv().getOrDefault("SIMPLXDMS_PORT", "8080")));
         if (port < 1 || port > 65535) throw new IllegalArgumentException("Ungültiger Port");
+        String bindAddress = System.getenv().getOrDefault("SIMPLXDMS_BIND_ADDRESS", "127.0.0.1");
+        if (bindAddress.isBlank()) throw new IllegalArgumentException("SIMPLXDMS_BIND_ADDRESS fehlt.");
+        InetAddress bind = InetAddress.getByName(bindAddress);
         String publicUrl = System.getenv().getOrDefault("SIMPLXDMS_PUBLIC_URL", "http://127.0.0.1:" + port);
         if (publicUrl.endsWith("/")) publicUrl = publicUrl.substring(0, publicUrl.length() - 1);
         URI publicUri = URI.create(publicUrl);
@@ -74,6 +80,8 @@ public final class WebServer {
                 || !publicUri.getScheme().equals("https") && !(publicUri.getScheme().equals("http")
                 && (publicUri.getHost().equals("localhost") || publicUri.getHost().equals("127.0.0.1"))))
             throw new IllegalArgumentException("SIMPLXDMS_PUBLIC_URL muss eine HTTPS-URL ohne Pfad sein.");
+        if (!bind.isLoopbackAddress() && !"https".equals(publicUri.getScheme()))
+            throw new IllegalArgumentException("Ein LAN-Bind benötigt eine HTTPS-SIMPLXDMS_PUBLIC_URL.");
         String directory = System.getenv().getOrDefault("SIMPLXDMS_DATA_DIR",
                 System.getProperty("user.home") + "/.simplxdms-web");
         Path dataDirectory = Path.of(directory).toAbsolutePath().normalize();
@@ -87,11 +95,17 @@ public final class WebServer {
         AccountStore accounts = new AccountStore(dataDirectory);
         UserData userData = new UserData(dataDirectory);
         GoogleLogin google = new GoogleLogin(publicUrl);
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        HttpServer server = HttpServer.create(new InetSocketAddress(bind, port), 0);
         server.createContext("/", new WebServer(accounts, userData, google, publicUrl)::handle);
-        server.setExecutor(Executors.newCachedThreadPool());
+        ExecutorService executor = Executors.newCachedThreadPool();
+        server.setExecutor(executor);
         server.start();
-        ServerLogging.started(port, publicUrl, dataDirectory.toString());
+        ServerLogging.started(bind.getHostAddress(), port, publicUrl, dataDirectory.toString());
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            ServerLogging.stopping();
+            server.stop(10);
+            executor.shutdown();
+        }, "simplxdms-shutdown"));
     }
 
     private void handle(HttpExchange exchange) throws IOException {

@@ -23,7 +23,7 @@ SIMPLXDMS_DATA_DIR=/var/lib/simplxdms SIMPLXDMS_PUBLIC_URL=https://dms.example.o
   java -Dsimplxdms.port=8080 -jar target/SimplxDMS-1.0-SNAPSHOT.jar
 ```
 
-`SIMPLXDMS_DATA_DIR` muss für den Java-Prozess beschreibbar sein; ohne diese Variable wird `~/.simplxdms-web` verwendet. Darin liegen `accounts.mv.db` und `users/<KONTO-ID>.mv.db`. Diesen Ordner regelmäßig sichern und nur für das Serverkonto lesbar machen. `SIMPLXDMS_PUBLIC_URL` muss exakt die öffentliche HTTPS-Adresse ohne abschließenden Schrägstrich sein. Lokal ohne nginx ist der Standard `http://127.0.0.1:8080`; `localhost` mit demselben Port funktioniert ebenfalls. Wenn eine öffentliche URL konfiguriert ist, die Anwendung über genau diese URL öffnen. Der Java-Server lauscht nur auf `127.0.0.1`; nginx übernimmt die öffentliche Verbindung. Beispiel (Domain und Zertifikat anpassen):
+`SIMPLXDMS_DATA_DIR` muss für den Java-Prozess beschreibbar sein; ohne diese Variable wird `~/.simplxdms-web` verwendet. Darin liegen `accounts.mv.db` und `users/<KONTO-ID>.mv.db`. Diesen Ordner regelmäßig sichern und nur für das Serverkonto lesbar machen. `SIMPLXDMS_PUBLIC_URL` muss exakt die öffentliche HTTPS-Adresse ohne abschließenden Schrägstrich sein. Lokal ohne nginx ist der Standard `http://127.0.0.1:8080`; `localhost` mit demselben Port funktioniert ebenfalls. Wenn eine öffentliche URL konfiguriert ist, die Anwendung über genau diese URL öffnen. Der Java-Server lauscht standardmäßig nur auf `127.0.0.1`; nginx übernimmt die Verbindung aus dem LAN. Beispiel (Domain und Zertifikat anpassen):
 
 ```nginx
 server {
@@ -42,7 +42,7 @@ server {
 }
 ```
 
-Der Server schreibt standardmäßig lesbare Logs nach stderr. Mit `SIMPLXDMS_LOG_FORMAT=json` werden dieselben Ereignisse als JSON-Zeilen ausgegeben. `SIMPLXDMS_LOG_LEVEL` setzt den Java-Loglevel (Standard `INFO`, z. B. `WARNING` für weniger Zugriffslogs). Jede Anfrage erhält eine `X-Request-ID`, die auch im Zugriffslog und bei unerwarteten Fehlern erscheint. Pro Anfrage werden Methode, Pfad **ohne Query-String**, Status, Dauer und Client-IP geloggt; Passwörter, Cookies und Formularinhalte werden nicht geloggt. In Containern können die stderr-Logs an einen Log-Collector weitergegeben werden.
+Der Server schreibt standardmäßig lesbare Logs nach stderr. Mit `SIMPLXDMS_LOG_FORMAT=json` werden dieselben Ereignisse als JSON-Zeilen ausgegeben. `SIMPLXDMS_LOG_LEVEL` setzt den Java-Loglevel (Standard `INFO`, z. B. `WARNING` für weniger Zugriffslogs). Jede Anfrage erhält eine `X-Request-ID`, die auch im Zugriffslog und bei unerwarteten Fehlern erscheint. Pro Anfrage werden Methode, Pfad **ohne Query-String**, Status, Dauer und die Adresse des direkten Clients geloggt. Hinter nginx ist das normalerweise `127.0.0.1`; die tatsächliche Client-IP steht im nginx-Zugriffslog. Passwörter, Cookies und Formularinhalte werden nicht geloggt.
 
 ### Linux-Serverpaket (Debian/Ubuntu)
 
@@ -50,11 +50,11 @@ Das separate Paket `simplxdms-web` installiert den Web-Server als systemd-Dienst
 
 ```bash
 mvn clean package -Dmain.class=web.WebServer
-bash packaging/linux/build-deb.sh 1.0.0
-sudo apt install ./dist/simplxdms-web_1.0.0_amd64.deb
+bash packaging/linux/build-deb.sh 1.0.1
+sudo apt install ./dist/simplxdms-web_1.0.1_amd64.deb
 ```
 
-Auf ARM64 heißt die Datei entsprechend `simplxdms-web_1.0.0_arm64.deb`. Bei der Installation werden der Dienst `simplxdms-web` und ein eigenes Systemkonto angelegt; der Dienst wird automatisch gestartet. Er lauscht zunächst nur auf `127.0.0.1:8080`. Für öffentliche Nutzung `/etc/simplxdms-web.conf` bearbeiten, dort `SIMPLXDMS_PUBLIC_URL=https://...` setzen und nginx wie oben konfigurieren. Die Datei enthält auch Port, Logformat und optionale Google-OAuth-Werte; sie ist nur für root und das Dienstkonto lesbar. Danach:
+Auf ARM64 heißt die Datei entsprechend `simplxdms-web_1.0.1_arm64.deb`. Bei der Installation werden der Dienst `simplxdms-web` und ein eigenes Systemkonto angelegt; der Dienst wird automatisch gestartet. Er lauscht zunächst nur auf `127.0.0.1:8080`. Alle Laufzeiteinstellungen stehen in `/etc/simplxdms-web.conf` (Vorlage: [simplxdms-web.conf](packaging/linux/simplxdms-web.conf)). Diese Datei ist nur für root lesbar; systemd gibt die Werte an den Dienst weiter. Sie bleibt bei Paket-Upgrades erhalten. Mit `sudoedit /etc/simplxdms-web.conf` bearbeiten; die Einträge haben das Format `NAME=Wert` ohne `export`. Danach:
 
 ```bash
 sudo systemctl restart simplxdms-web
@@ -62,7 +62,19 @@ sudo systemctl status simplxdms-web
 sudo journalctl -u simplxdms-web -f -o cat
 ```
 
-Weitere Befehle: `sudo systemctl stop simplxdms-web` und `sudo systemctl start simplxdms-web`. Für maschinenlesbare Logs in `/etc/simplxdms-web.conf` `SIMPLXDMS_LOG_FORMAT=json` setzen und den Dienst neu starten. journald übernimmt Aufbewahrung und Rotation. Die Daten liegen unter `/var/lib/simplxdms`; sie bleiben bei Paket-Upgrades und Deinstallation erhalten. Werden vorhandene Daten dorthin kopiert, müssen sie dem Dienstkonto gehören (`sudo chown -R simplxdms:simplxdms /var/lib/simplxdms`).
+Weitere Befehle: `sudo systemctl stop simplxdms-web`, `sudo systemctl start simplxdms-web`, `sudo systemctl enable simplxdms-web` und `sudo systemctl disable simplxdms-web`. journald übernimmt Aufbewahrung und Rotation. Die Daten liegen standardmäßig unter `/var/lib/simplxdms`; sie bleiben bei Paket-Upgrades und Deinstallation erhalten. Werden vorhandene Daten dorthin kopiert, müssen sie dem Dienstkonto gehören (`sudo chown -R simplxdms:simplxdms /var/lib/simplxdms`).
+
+| Einstellung in `/etc/simplxdms-web.conf` | Bedeutung |
+|---|---|
+| `SIMPLXDMS_BIND_ADDRESS` | Bind-Adresse, standardmäßig `127.0.0.1`. Nur ändern, wenn ein Reverse Proxy auf einem anderen Rechner läuft. |
+| `SIMPLXDMS_PORT` | Interner Java-Port, standardmäßig `8080`. |
+| `SIMPLXDMS_PUBLIC_URL` | Exakte Browser-URL ohne `/` am Ende; für LAN-Zugriff HTTPS verwenden. |
+| `SIMPLXDMS_DATA_DIR` | Speicherort für Konten und Wettkampfdaten, standardmäßig `/var/lib/simplxdms`. Ein anderer Pfad braucht Schreibrechte für `simplxdms`. |
+| `SIMPLXDMS_LOG_FORMAT`, `SIMPLXDMS_LOG_LEVEL` | `text` oder `json`; Log-Level standardmäßig `INFO`. |
+| `SIMPLXDMS_GOOGLE_CLIENT_ID`, `SIMPLXDMS_GOOGLE_CLIENT_SECRET` | Optionale Google-Anmeldung. |
+| `SIMPLXDMS_JAVA_BIN`, `SIMPLXDMS_JAVA_MAX_HEAP` | Optionale Java-Laufzeit und Speichergrenze, z. B. `512m`. |
+
+Für einen Ubuntu-Heimserver gibt es einen [Rollout-Leitfaden](docs/ubuntu-home-server.md) mit LAN-DNS, HTTPS/nginx, Firewall, Backup und Update-Schritten.
 
 Konten werden mit E-Mail-Adresse und Passwort (mindestens 12 Zeichen) erstellt. Passwörter werden mit einem eigenen zufälligen Salt und PBKDF2-HMAC-SHA256 (310.000 Iterationen) gespeichert. Sitzungen liegen serverseitig und laufen nach 30 Tagen ab. Die Anmeldung per Google ist optional: In der Google Cloud Console einen **OAuth-Client vom Typ Webanwendung** erstellen und `https://dms.example.org/auth/google/callback` als autorisierte Weiterleitungs-URI eintragen. Danach `SIMPLXDMS_GOOGLE_CLIENT_ID` und `SIMPLXDMS_GOOGLE_CLIENT_SECRET` in der Umgebung des Java-Prozesses setzen und neu starten. Das Secret nicht ins Repository schreiben. Ein Google-Konto mit derselben E-Mail wie ein vorhandenes Passwortkonto kann im angemeldeten Zustand über **Google verknüpfen** verbunden werden. Ohne Google-Konfiguration bleibt die Passwortanmeldung verfügbar.
 

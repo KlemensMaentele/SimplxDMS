@@ -39,9 +39,13 @@ final class ServerLogging {
         logger.setLevel(level);
     }
 
-    static void started(int port, String publicUrl, String dataDirectory) {
-        event(Level.INFO, "started", Map.of("bind", "127.0.0.1:" + port,
+    static void started(String bindAddress, int port, String publicUrl, String dataDirectory) {
+        event(Level.INFO, "started", Map.of("bind", bindAddress + ":" + port,
                 "publicUrl", publicUrl, "dataDirectory", dataDirectory), null);
+    }
+
+    static void stopping() {
+        event(Level.INFO, "stopping", Map.of(), null);
     }
 
     static void request(String id, String method, String path, int status, long durationMs, String remote) {
@@ -97,6 +101,7 @@ final class ServerLogging {
                     case "started" -> line.append("Server started on ").append(fields.get("bind"))
                             .append(" (public URL: ").append(fields.get("publicUrl"))
                             .append(", data: ").append(fields.get("dataDirectory")).append(')');
+                    case "stopping" -> line.append("Server stopping");
                     case "request" -> line.append(fields.get("method")).append(' ')
                             .append(quote((String) fields.get("path"))).append(" → ")
                             .append(fields.get("status")).append(" in ").append(fields.get("durationMs"))
