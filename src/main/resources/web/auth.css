@@ -1,0 +1,29 @@
+[hidden] { display: none !important; }
+.account-menu { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+.account-menu span { font-weight: 700; }
+.account-menu a { color: #076a72; text-decoration: none; }
+.account-menu a:hover { text-decoration: underline; }
+.account-menu .button { min-height: 34px; padding: 6px 12px; }
+.auth-screen { min-height: calc(100vh - 135px); display: grid; place-items: center; padding: 40px 18px; }
+.auth-card { width: min(100%, 430px); padding: 36px; border-radius: 17px; background: white; border: 1px solid #e1e9eb; box-shadow: 0 18px 60px rgba(13,54,67,.08); }
+.auth-card h1 { font-size: 30px; letter-spacing: -.045em; line-height: 1.15; margin: 0 0 9px; }
+.auth-subtitle { color: #657983; font-size: 14px; line-height: 1.5; margin: 0 0 23px; }
+.auth-tabs { display: flex; border-bottom: 1px solid #dfe8eb; margin-bottom: 22px; }
+.auth-tabs button { border: 0; border-bottom: 2px solid transparent; background: none; color: #758992; padding: 12px 18px; cursor: pointer; font-weight: 700; }
+.auth-tabs button.active { color: #076a72; border-bottom-color: #076a72; }
+#auth-form { display: grid; gap: 16px; }
+#auth-form label { display: grid; gap: 7px; font-size: 13px; font-weight: 700; }
+#auth-form .button { width: 100%; margin-top: 4px; }
+#auth-form .hint { margin: -10px 0 0; }
+.auth-notice { background: #fff0f0; color: #a9363e; border-radius: 8px; padding: 11px 13px; font-size: 13px; margin-bottom: 15px; }
+.google-option { display: grid; gap: 13px; margin-top: 22px; text-align: center; }
+.google-option span { color: #8799a0; font-size: 12px; }
+.overview-card { margin-bottom: 22px; }
+.overview-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.overview-item { border: 1px solid #e6edee; border-radius: 10px; padding: 15px; background: #fbfdfd; }
+.overview-item h3 { font-size: 15px; margin: 0 0 10px; }
+.overview-item p { color: #7d8d95; font-size: 12px; margin: 0; }
+.overview-team { display: flex; width: 100%; justify-content: space-between; gap: 12px; text-align: left; border: 0; border-top: 1px solid #e9f0f1; background: none; padding: 10px 0; cursor: pointer; color: #086e76; font: inherit; font-size: 12px; }
+.overview-team:hover { text-decoration: underline; }
+.overview-team small { color: #7d8d95; white-space: nowrap; }
+@media (max-width: 650px) { .auth-card { padding: 25px; } .account-menu { gap: 8px; } .account-menu span { max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .account-menu a { display: none; } }

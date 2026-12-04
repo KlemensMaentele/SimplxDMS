@@ -64,3 +64,25 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+
+  web-deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Build web JAR
+        run: mvn clean package -Dmain.class=web.WebServer
+
+      - name: Build web Debian package
+        run: bash packaging/linux/build-deb.sh "${{ github.event.release.tag_name }}"
+
+      - name: Upload web package
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/simplxdms-web_*.deb

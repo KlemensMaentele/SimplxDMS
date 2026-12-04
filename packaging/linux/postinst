@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+if [ "${1:-}" = configure ]; then
+    if ! getent passwd simplxdms >/dev/null; then
+        useradd --system --user-group --home-dir /var/lib/simplxdms --shell /usr/sbin/nologin simplxdms
+    fi
+    install -d -m 0700 -o simplxdms -g simplxdms /var/lib/simplxdms
+    chown root:simplxdms /etc/simplxdms-web.conf
+    chmod 0640 /etc/simplxdms-web.conf
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        systemctl enable simplxdms-web.service
+        if ! systemctl restart simplxdms-web.service; then
+            echo 'simplxdms-web could not start; inspect systemctl status and journalctl logs.' >&2
+        fi
+    fi
+fi

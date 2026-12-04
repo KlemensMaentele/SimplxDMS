@@ -18,6 +18,10 @@ public class DatabaseConfig {
      * @return path to the database file without its H2-specific extension
      */
     public static String getDatabasePath() {
+        String configuredPath = System.getProperty("simplxdms.db.path");
+        if (configuredPath != null && !configuredPath.isBlank()) {
+            return Path.of(configuredPath).toAbsolutePath().normalize().toString();
+        }
         String userHome = System.getProperty("user.home");
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         Path appDataDir;

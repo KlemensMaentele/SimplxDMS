@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SimplxDMS · Mannschaftsplanung</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/auth.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><div class="wrap topbar-inner"><div class="brand"><span class="brand-mark">S</span><div><strong>SimplxDMS</strong><small>Mannschaftsplanung für den DMS</small></div></div><div id="account-menu" class="account-menu" hidden><span id="account-email"></span><a id="google-link" href="/auth/google/link" hidden>Google verknüpfen</a><button type="button" id="logout" class="button secondary">Abmelden</button></div></div></header>
+  <section id="auth-screen" class="auth-screen" hidden>
+    <div class="auth-card">
+      <p class="eyebrow">WILLKOMMEN</p><h1>Deine Planung an einem Ort.</h1><p class="auth-subtitle">Melde dich an und arbeite jederzeit an deinen Wettkämpfen und Aufstellungen weiter.</p>
+      <div id="auth-notice" class="auth-notice" role="alert" hidden></div>
+      <div class="auth-tabs"><button id="login-tab" type="button" class="active">Anmelden</button><button id="register-tab" type="button">Konto erstellen</button></div>
+      <form id="auth-form"><label>E-Mail-Adresse<input id="auth-email" name="email" type="email" autocomplete="email" required maxlength="320" placeholder="name@beispiel.de"></label><label>Passwort<input id="auth-password" name="password" type="password" autocomplete="current-password" required placeholder="Dein Passwort"></label><p id="password-help" class="hint" hidden>Mindestens 12 Zeichen.</p><button id="auth-submit" type="submit" class="button primary">Anmelden</button></form>
+      <div id="google-option" class="google-option" hidden><span>oder</span><a href="/auth/google/start" class="button secondary">Mit Google anmelden</a></div>
+    </div>
+  </section>
+  <main id="app" class="wrap" hidden>
+    <div class="intro"><div><p class="eyebrow">ÜBERSICHT</p><h1>Deine Mannschaft. Optimal aufgestellt.</h1><p>Verein und Wettkampf wählen, Zeiten importieren und eine Aufstellung berechnen.</p></div></div>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <section class="card overview-card" aria-labelledby="overview-title"><div class="section-heading"><div><h2 id="overview-title">Meine Wettkämpfe</h2></div><span class="muted">Gespeicherte Aufstellungen und Starts</span></div><div id="overview" class="overview-list"></div></section>
+    <div class="layout">
+      <div class="main-column">
+        <section class="card" aria-labelledby="setup-title">
+          <div class="section-heading"><div><span class="step">01</span><h2 id="setup-title">Vorbereitung</h2></div><span class="muted">Daten auswählen und importieren</span></div>
+          <div class="field-grid">
+            <label>Verein<select id="club"><option value="">Verein wählen</option></select></label>
+            <label>Wettkampf<select id="competition"><option value="">Wettkampf wählen</option></select></label>
+          </div>
+          <div class="import-grid">
+            <form id="club-form" class="mini-form"><label>Neuen Verein anlegen<input name="name" maxlength="150" required placeholder="z. B. SV Musterstadt"></label><button type="submit" class="button secondary">Verein erstellen</button></form>
+            <form id="swimmer-form" class="mini-form"><label>Schwimmer & Zeiten (CSV)<input type="file" name="file" accept=".csv,text/csv" required></label><button type="submit" class="button secondary">CSV importieren</button></form>
+            <form id="competition-form" class="mini-form"><label>Wettkampf (DSV7)<input type="file" name="file" accept=".dsv7,.txt" required></label><button type="submit" class="button secondary">Wettkampf importieren</button></form>
+          </div>
+          <p class="hint">CSV: Name;Vorname;Geschlecht;Geburtsjahr;Strecke;Zeit · Beispiel: Muster;Max;m;2005;100K;0:55.32</p>
+        </section>
+        <section class="card" aria-labelledby="opt-title">
+          <div class="section-heading"><div><span class="step">02</span><h2 id="opt-title">Aufstellung berechnen</h2></div><span class="muted">Der Optimierer nutzt deine Bestzeiten</span></div>
+          <form id="optimize-form" class="optimize-form">
+            <fieldset><legend>Geschlecht</legend><div class="segmented"><label><input type="radio" name="gender" value="m" checked><span>Männlich</span></label><label><input type="radio" name="gender" value="w"><span>Weiblich</span></label></div></fieldset>
+            <label>Pausenlänge <span class="info" title="Anzahl der Wettkämpfe, die zwischen zwei Starts derselben Person liegen müssen">ⓘ</span><input id="gap" type="number" min="0" max="16" value="2" required></label>
+            <button type="submit" id="optimize" class="button primary">Aufstellung berechnen <span aria-hidden="true">↗</span></button>
+          </form>
+          <p class="hint">Pro Person höchstens 5 Starts insgesamt, höchstens 3 je Abschnitt. Bereits zugeordnete Schwimmer werden ausgeschlossen.</p>
+        </section>
+        <section class="card" aria-labelledby="schedule-title">
+          <div class="section-heading"><div><span class="step">03</span><h2 id="schedule-title">Wettkampfplan</h2></div><span id="points" class="points">– Punkte</span></div>
+          <div id="schedule" class="schedule empty">Wähle einen Verein und einen Wettkampf, um den Ablauf zu sehen.</div>
+        </section>
+      </div>
+      <aside class="side-column">
+        <section class="card side-card"><h2>Verein</h2><p id="club-summary" class="summary-number">0</p><p class="muted">Schwimmerinnen und Schwimmer</p><div id="swimmers" class="swimmer-list"></div></section>
+        <section class="card side-card"><div class="side-heading"><h2>Aufstellungen</h2><span id="team-count" class="count">0</span></div><label class="sr-only" for="team">Aufstellung wählen</label><select id="team"><option value="">Keine Aufstellung gewählt</option></select><p class="hint">Neue Berechnungen werden gespeichert und erscheinen hier.</p><div class="side-actions"><a id="export" class="button secondary disabled" href="#" aria-disabled="true">CSV exportieren</a><button type="button" id="delete-team" class="button danger" disabled>Löschen</button></div></section>
+      </aside>
+    </div>
+  </main>
+  <footer class="wrap footer">SimplxDMS · DMS-Mannschaftsplanung</footer>
+</body>
+</html>
