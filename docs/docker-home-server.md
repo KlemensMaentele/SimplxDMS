@@ -11,13 +11,15 @@ Browser -- HTTPS --> bestehender Caddy-Dienst -- HTTP an 127.0.0.1:8080 --> Dock
 ## Was die Dateien tun
 
 - `Dockerfile` baut bei einer Veröffentlichung die Java-Anwendung in einem Maven/JDK-21-Build-Container und kopiert nur die fertige Web-JAR in ein kleineres JRE-21-Laufzeitimage. Im laufenden Container arbeitet ein eigener Benutzer mit UID 10001.
-- Die Release-Automatisierung veröffentlicht dieses Image als `ghcr.io/klemensmaentele/simplxdms:latest`.
+- Die CI-Automatisierung baut das Image bei Pull Requests und Commits. Nach einem erfolgreichen Commit auf `main` veröffentlicht sie `latest` sowie ein unveränderliches Commit-Tag; Versionstags wie `v1.2.3` werden als unveränderliche Versions-Tags veröffentlicht.
 - `compose.yaml` lädt dieses Image automatisch, startet den Container nach einem Neustart, bindet den Host-Port ausschließlich an `127.0.0.1:8080`, setzt die Laufzeitvariablen und bindet das benannte Datenvolume nach `/data` ein. Das Dateisystem des Containers ist sonst schreibgeschützt; `/tmp` ist ein flüchtiges tmpfs.
 - `simplxdms_app_data` enthält `accounts.mv.db` und `users/` und überlebt Container-Neuerstellung und `docker compose down`. Der separate Caddy-Dienst, seine Zertifikate und seine Konfiguration gehören nicht zu diesem Compose-Projekt.
 
 ## Image veröffentlichen
 
-Bei jedem GitHub-Release baut die Workflow-Datei `.github/workflows/release.yml` das Image aus dem `Dockerfile` und veröffentlicht es unter `ghcr.io/klemensmaentele/simplxdms:latest` sowie unter dem Release-Tag. Das Image muss in den GitHub-Package-Einstellungen einmalig auf **public** gestellt werden, damit der Heimserver es ohne `docker login` laden kann. Bei einem privaten Image ist vor dem ersten Start stattdessen eine Anmeldung an GHCR nötig.
+Die Workflow-Datei `.github/workflows/ci.yml` testet jeden Pull Request und jeden Commit auf `main`, baut danach das Image und veröffentlicht es nur für vertrauenswürdige Pushes. Ein Commit auf `main` erhält `latest` und ein unveränderliches `sha-...`-Tag. Ein Git-Tag wie `v1.2.3` erhält `1.2.3` und `1.2` als Versions-Tags. Pull Requests bauen das Image nur zur Prüfung und veröffentlichen nichts.
+
+Das Image muss in den GitHub-Package-Einstellungen einmalig auf **public** gestellt werden, damit der Heimserver es ohne `docker login` laden kann. Bei einem privaten Image ist vor dem ersten Start stattdessen eine Anmeldung an GHCR nötig. Die Pipeline aktiviert außerdem den GitHub Actions Build-Cache, erzeugt ein SBOM und hängt Build-Provenance an das Image.
 
 ## Erstinstallation
 

@@ -4,7 +4,7 @@ SimplxDMS plant Mannschaftsaufstellungen für den Deutschen Mannschaftswettbewer
 
 ## Web-Anwendung auf einem Ubuntu-Heimserver
 
-Auf dem Server werden Docker Engine, das Docker-Compose-Plugin und ein bereits laufender Caddy-Dienst benötigt. Caddy muss **auf demselben Host** wie Docker laufen. Für den Server reicht die Datei `compose.yaml`; das Docker-Image wird bei jedem Start aus der GitHub Container Registry geladen. Den Reverse Proxy in der bestehenden Caddy-Konfiguration ergänzen.
+Auf dem Server werden Docker Engine, das Docker-Compose-Plugin und ein bereits laufender Caddy-Dienst benötigt. Caddy muss **auf demselben Host** wie Docker laufen. Für den Server reicht die Datei `compose.yaml`; das Docker-Image wird bei jedem Start aus der GitHub Container Registry geladen. Die CI-Pipeline testet Pull Requests und veröffentlicht erfolgreiche Commits auf `main` als Docker-Image. Den Reverse Proxy in der bestehenden Caddy-Konfiguration ergänzen.
 
 ```bash
 docker compose up -d
