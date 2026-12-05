@@ -2,9 +2,10 @@ name: CI and Docker image
 
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches:
-      - main
+      - master
     tags:
       - 'v*.*.*'
 
@@ -63,7 +64,7 @@ jobs:
           images: ${{ env.IMAGE_NAME }}
           tags: |
             type=sha,prefix=sha-
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
 
