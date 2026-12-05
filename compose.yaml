@@ -1,6 +1,6 @@
 services:
   app:
-    # The release workflow publishes this image to GHCR. Keep deployment
+    # The CI workflow publishes this image to GHCR. Keep deployment
     # settings in .env; this file describes the container wiring.
     image: ghcr.io/klemensmaentele/simplxdms:latest
     pull_policy: always
@@ -22,7 +22,7 @@ services:
     volumes:
       - app_data:/data
     ports:
-      - "127.0.0.1:${SIMPLXDMS_LOCAL_PORT:-8080}:8080"
+      - "127.0.0.1:${SIMPLXDMS_LOCAL_PORT:?Set SIMPLXDMS_LOCAL_PORT in .env}:8080"
     logging:
       driver: local
       options:

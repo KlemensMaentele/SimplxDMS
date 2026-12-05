@@ -30,7 +30,7 @@ dms.example.com {
 }
 ```
 
-Caddy übernimmt TLS und Zertifikate in seiner bestehenden Installation. Bei einem internen Hostnamen die DNS-Auflösung und das Vertrauen in dessen Zertifikat wie bisher dort einrichten. Caddy muss die komplette Anwendung unter `/` weiterleiten, einschließlich `/api/` und `/auth/google/`. Eine andere Browser-Adresse als `SIMPLXDMS_PUBLIC_URL` verursacht beim Anmelden die Herkunftsfehlermeldung. Test des Backends auf dem Server: `curl http://127.0.0.1:8080/api/auth/config` (bei geändertem Port entsprechend anpassen). Weitere Schritte stehen im [Docker-Leitfaden](docs/docker-home-server.md).
+Caddy übernimmt TLS und Zertifikate in seiner bestehenden Installation. Bei einem internen Hostnamen die DNS-Auflösung und das Vertrauen in dessen Zertifikat wie bisher dort einrichten. Caddy muss die komplette Anwendung unter `/` weiterleiten, einschließlich `/api/` und `/auth/google/`. Eine andere Browser-Adresse als `SIMPLXDMS_PUBLIC_URL` verursacht beim Anmelden die Herkunftsfehlermeldung. Test des Backends: `curl http://127.0.0.1:<SIMPLXDMS_LOCAL_PORT>/api/auth/config`. Weitere Schritte stehen im [Docker-Leitfaden](docs/docker-home-server.md); der vollständige Ablauf ist in der [CI/CD-Entwicklerdokumentation](docs/ci-cd-pipeline.md) beschrieben.
 
 ### Konfiguration und Betrieb
 

@@ -2,6 +2,8 @@
 
 Diese Konfiguration setzt einen **separat laufenden Caddy-Dienst auf demselben Ubuntu-Host** voraus. Compose startet nur die Java-Anwendung. Caddy nimmt HTTPS-Anfragen entgegen und verbindet sich über `127.0.0.1` mit dem von Docker veröffentlichten HTTP-Port. Auf dem Server werden nur `compose.yaml` und eine lokale, nicht versionierte `.env` benötigt; `compose.yaml` verwendet ein vorgebautes Image aus der GitHub Container Registry.
 
+Die technische Beschreibung der Entwicklungs- und Veröffentlichungs-Pipeline steht in der [CI/CD-Entwicklerdokumentation](ci-cd-pipeline.md).
+
 ```text
 Browser -- HTTPS --> bestehender Caddy-Dienst -- HTTP an 127.0.0.1:8080 --> Docker-Port --> Java-App:8080
                                                                     |
@@ -30,7 +32,7 @@ cp .env.example .env
 chmod 600 .env
 docker compose up -d
 docker compose ps
-curl -fsS http://127.0.0.1:8080/api/auth/config
+curl -fsS http://127.0.0.1:8080/api/auth/config  # replace 8080 with SIMPLXDMS_LOCAL_PORT
 ```
 
 `SIMPLXDMS_PUBLIC_URL` muss exakt der im Browser verwendeten HTTPS-Origin entsprechen, zum Beispiel `https://dms.example.com` oder `https://dms.example.com:8443`. Kein Pfad und kein abschließender Schrägstrich. Der Java-Server verwendet diese URL für den Herkunftscheck und sichere Cookies. `SIMPLXDMS_LOCAL_PORT` ist der Host-Port für Caddy; der Container verwendet intern immer Port 8080. Google OAuth bleibt optional; Client-ID und Secret gehören in `.env`.
@@ -60,6 +62,37 @@ Die Site muss unter `/` erreichbar sein, damit Caddy auch `/api/` und `/auth/goo
 Wenn der **separate Caddy-Dienst selbst in einem anderen Container** läuft, zeigt dessen `127.0.0.1` auf den Caddy-Container und nicht auf den Ubuntu-Host. In diesem Fall müssen beide Container ein gemeinsames Docker-Netz verwenden und Caddy den App-Container über dessen Netzwerkadresse erreichen; die hier gezeigte Loopback-Konfiguration gilt für Caddy direkt auf dem Host. Dasselbe gilt, wenn Caddy auf einem anderen Rechner läuft: dessen `127.0.0.1` ist nicht dieser Docker-Host.
 
 Docker veröffentlicht den Port nur auf der IPv4-Loopback-Adresse. Bei Docker Engine vor Version 28 konnten Rechner im gleichen LAN solche Ports unter Umständen dennoch erreichen; für diese Konfiguration eine aktuelle Docker-Version verwenden. Eine Portweiterleitung für den App-Port am Router ist nicht nötig.
+
+## Port bereits belegt
+
+Wenn `docker compose up -d` mit `Bind for ...:8080 failed: port is already allocated` abbricht, verwendet ein anderer Prozess oder Container den konfigurierten Host-Port. Der Container-Port bleibt immer `8080`; nur der Host-Port muss geändert werden.
+
+Den Besitzer des Ports prüfen:
+
+```bash
+sudo ss -ltnp | grep ':8080 '
+docker ps --format 'table {{.Names}}\t{{.Ports}}'
+```
+
+Dann in `.env` einen freien Host-Port eintragen, zum Beispiel:
+
+```dotenv
+SIMPLXDMS_LOCAL_PORT=8081
+```
+
+Den gleichen Port im Caddy-Upstream verwenden:
+
+```caddyfile
+reverse_proxy 127.0.0.1:8081
+```
+
+Danach neu starten:
+
+```bash
+docker compose up -d
+```
+
+Wenn der Fehler weiterhin `0.0.0.0:8080` nennt, läuft auf dem Server wahrscheinlich eine ältere `compose.yaml`. Prüfe, dass die Port-Zeile genau so beginnt: `127.0.0.1:${SIMPLXDMS_LOCAL_PORT}`. `docker compose config` zeigt die tatsächlich aufgelöste Portzuordnung.
 
 ## Betrieb und Daten
 
