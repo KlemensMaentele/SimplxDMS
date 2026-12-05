@@ -6,92 +6,43 @@ on:
 
 permissions:
   contents: write
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/simplxdms
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            type: msi
-            args: >-
-              --win-shortcut --win-menu --win-menu-group SimplxDMS --win-dir-chooser
-              --win-upgrade-uuid 8D472F4A-8A74-4F6A-9B9A-0C4A0B1D7E21
-              --icon src/main/resources/icons/app.ico
-          - os: ubuntu-latest
-            type: deb
-            args: >-
-              --linux-shortcut --linux-menu-group Office
-              --icon src/main/resources/icons/app.png
-          - os: macos-latest
-            type: dmg
-            args: >-
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up JDK
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Build JAR mit Maven
-        run: mvn clean package
-
-      - name: JAR-Dateiname ermitteln
-        id: jarname
-        shell: bash
-        run: |
-          JAR_FILE=$(ls target/*.jar | grep -v original | head -n 1)
-          echo "jar=$(basename "$JAR_FILE")" >> "$GITHUB_OUTPUT"
-
-      - name: Installer mit jpackage bauen
-        shell: bash
-        run: |
-          jpackage --input target/ \
-            --name SimplxDMS \
-            --main-jar ${{ steps.jarname.outputs.jar }} \
-            --main-class gui.Launcher \
-            --type ${{ matrix.type }} \
-            --app-version 1.0.0 \
-            --vendor "Timon Spieth" \
-            ${{ matrix.args }} \
-            --dest dist/
-
-      - name: Installer zum Release hochladen
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*
-
-  web-deb:
+  docker:
+    name: Publish Docker image
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out source
+        uses: actions/checkout@v4
 
-      - name: Set up JDK
-        uses: actions/setup-java@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
-          java-version: '21'
-          distribution: 'temurin'
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build web JAR
-        run: mvn clean package -Dmain.class=web.WebServer
-
-      - name: Build web Debian package
-        run: bash packaging/linux/build-deb.sh "${{ github.event.release.tag_name }}"
-
-      - name: Validate web Debian package and service
-        shell: bash
-        run: |
-          dpkg-deb --info dist/simplxdms-web_*.deb
-          mkdir -p target/package-verify/usr/lib/systemd/system
-          dpkg-deb --extract dist/simplxdms-web_*.deb target/package-verify
-          cp target/package-verify/lib/systemd/system/simplxdms-web.service target/package-verify/usr/lib/systemd/system/
-          systemd-analyze verify --root="$PWD/target/package-verify" simplxdms-web.service
-
-      - name: Upload web package
-        uses: softprops/action-gh-release@v2
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
         with:
-          files: dist/simplxdms-web_*.deb
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=raw,value=${{ github.event.release.tag_name }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

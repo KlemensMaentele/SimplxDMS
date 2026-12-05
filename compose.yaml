@@ -1,0 +1,35 @@
+services:
+  app:
+    # The release workflow publishes this image to GHCR. The only file needed
+    # on the server is this Compose file; Docker pulls the image automatically.
+    image: ghcr.io/klemensmaentele/simplxdms:latest
+    pull_policy: always
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    environment:
+      SIMPLXDMS_BIND_ADDRESS: 0.0.0.0
+      SIMPLXDMS_PORT: 8080
+      # Change this one value to the exact HTTPS address used in the browser.
+      SIMPLXDMS_PUBLIC_URL: https://dms.example.com
+      SIMPLXDMS_DATA_DIR: /data
+      SIMPLXDMS_LOG_FORMAT: text
+      SIMPLXDMS_LOG_LEVEL: INFO
+      SIMPLXDMS_GOOGLE_CLIENT_ID: ""
+      SIMPLXDMS_GOOGLE_CLIENT_SECRET: ""
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
+    volumes:
+      - app_data:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  app_data:
+    name: simplxdms_app_data

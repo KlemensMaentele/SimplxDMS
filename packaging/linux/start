@@ -1,7 +1,0 @@
-#!/bin/sh
-set -eu
-java_bin="${SIMPLXDMS_JAVA_BIN:-/usr/bin/java}"
-if [ -n "${SIMPLXDMS_JAVA_MAX_HEAP:-}" ]; then
-    exec "$java_bin" "-Xmx${SIMPLXDMS_JAVA_MAX_HEAP}" -jar /usr/share/simplxdms-web/SimplxDMS.jar
-fi
-exec "$java_bin" -jar /usr/share/simplxdms-web/SimplxDMS.jar
