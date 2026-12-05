@@ -4,16 +4,18 @@ SimplxDMS plant Mannschaftsaufstellungen für den Deutschen Mannschaftswettbewer
 
 ## Web-Anwendung auf einem Ubuntu-Heimserver
 
-Auf dem Server werden Docker Engine, das Docker-Compose-Plugin und ein bereits laufender Caddy-Dienst benötigt. Caddy muss **auf demselben Host** wie Docker laufen. Für den Server reicht die Datei `compose.yaml`; das Docker-Image wird bei jedem Start aus der GitHub Container Registry geladen. Die CI-Pipeline testet Pull Requests und veröffentlicht erfolgreiche Commits auf `master` als Docker-Image. Den Reverse Proxy in der bestehenden Caddy-Konfiguration ergänzen.
+Auf dem Server werden Docker Engine, das Docker-Compose-Plugin und ein bereits laufender Caddy-Dienst benötigt. Caddy muss **auf demselben Host** wie Docker laufen. Für den Server werden `compose.yaml` und eine lokale, nicht versionierte `.env` benötigt; das Docker-Image wird bei jedem Start aus der GitHub Container Registry geladen. Die CI-Pipeline testet Pull Requests und veröffentlicht erfolgreiche Commits auf `master` als Docker-Image. Den Reverse Proxy in der bestehenden Caddy-Konfiguration ergänzen.
 
 ```bash
+cp .env.example .env
+chmod 600 .env
 docker compose up -d
 docker compose ps
 ```
 
-Vor dem ersten Start in `compose.yaml` `SIMPLXDMS_PUBLIC_URL` auf die **exakte HTTPS-Adresse im Browser** setzen, zum Beispiel `https://dms.example.com`, ohne abschließenden Schrägstrich. Compose veröffentlicht den Container ausschließlich auf `127.0.0.1:8080`; andere Rechner erreichen diesen HTTP-Port nicht direkt. Caddy nimmt HTTPS-Anfragen entgegen und leitet sie lokal an den Container weiter.
+Vor dem ersten Start in `.env` `SIMPLXDMS_PUBLIC_URL` auf die **exakte HTTPS-Adresse im Browser** setzen, zum Beispiel `https://dms.example.com`, ohne abschließenden Schrägstrich. Compose veröffentlicht den Container ausschließlich auf `127.0.0.1:<SIMPLXDMS_LOCAL_PORT>`; andere Rechner erreichen diesen HTTP-Port nicht direkt. Caddy nimmt HTTPS-Anfragen entgegen und leitet sie lokal an diesen Port weiter.
 
-Beispiel für einen Block in der **bestehenden** Caddyfile auf dem Docker-Host (`dms.example.com` und Port an `compose.yaml` anpassen):
+Beispiel für einen Block in der **bestehenden** Caddyfile auf dem Docker-Host (`dms.example.com` und Port an `.env` anpassen):
 
 ```caddyfile
 dms.example.com {
@@ -32,11 +34,13 @@ Caddy übernimmt TLS und Zertifikate in seiner bestehenden Installation. Bei ein
 
 ### Konfiguration und Betrieb
 
-| Compose-Wert | Bedeutung |
+| `.env`-Wert | Bedeutung |
 |---|---|
+| `SIMPLXDMS_LOCAL_PORT` | Host-Port für Caddy, nur an `127.0.0.1` gebunden; Standard `8080`. |
 | `SIMPLXDMS_PUBLIC_URL` | Exakte öffentliche HTTPS-Origin; wichtig für Login und Google OAuth. |
 | `SIMPLXDMS_LOG_FORMAT` / `SIMPLXDMS_LOG_LEVEL` | Logging-Format und Java-Loglevel. |
-| `SIMPLXDMS_GOOGLE_CLIENT_ID` / `SIMPLXDMS_GOOGLE_CLIENT_SECRET` | Optionale Google-Anmeldung; direkt in Compose eintragen. |
+| `SIMPLXDMS_GOOGLE_CLIENT_ID` / `SIMPLXDMS_GOOGLE_CLIENT_SECRET` | Optionale Google-Anmeldung. |
+| `JAVA_TOOL_OPTIONS` | Optionale JVM-Einstellungen; standardmäßig wird der Heap auf 75 % des Container-Speichers begrenzt. |
 
 ```bash
 docker compose logs -f app
@@ -45,13 +49,13 @@ docker compose start
 docker compose up -d
 ```
 
-Nach einer Änderung an `compose.yaml` `docker compose up -d` ausführen. `pull_policy: always` sorgt dafür, dass Docker das aktuelle veröffentlichte Image prüft und bei Bedarf lädt. Die Account-Datenbanken liegen im Docker-Volume `simplxdms_app_data`. Der bestehende Caddy-Dienst und dessen Zertifikate werden durch Compose nicht verwaltet. `docker compose down` erhält das App-Volume; `docker compose down -v` **löscht es**. Ein konsistentes Backup und die Wiederherstellung sind im [Docker-Leitfaden](docs/docker-home-server.md) beschrieben.
+Nach einer Änderung an `.env` `docker compose up -d` ausführen. `pull_policy: always` sorgt dafür, dass Docker das aktuelle veröffentlichte Image prüft und bei Bedarf lädt. Die Account-Datenbanken liegen im Docker-Volume `simplxdms_app_data`. Der bestehende Caddy-Dienst und dessen Zertifikate werden durch Compose nicht verwaltet. `docker compose down` erhält das App-Volume; `docker compose down -v` **löscht es**. Ein konsistentes Backup und die Wiederherstellung sind im [Docker-Leitfaden](docs/docker-home-server.md) beschrieben.
 
 Der Server schreibt Anfragen und Fehler auf stderr. Das Textformat ist für `docker compose logs` gedacht, JSON-Zeilen für zentrale Log-Sammler. Jede Anfrage erhält eine `X-Request-ID`. Zugangsdaten, Cookies und Formularinhalte werden nicht protokolliert.
 
 ### Konten und Google-Anmeldung
 
-Konten werden mit E-Mail-Adresse und Passwort (mindestens 12 Zeichen) erstellt. Passwörter werden mit eigenem zufälligem Salt und PBKDF2-HMAC-SHA256 (310.000 Iterationen) gespeichert. Sitzungen liegen serverseitig und laufen nach 30 Tagen ab. Google-Anmeldung ist optional: In der Google Cloud Console einen OAuth-Client vom Typ **Webanwendung** erstellen, `<SIMPLXDMS_PUBLIC_URL>/auth/google/callback` als autorisierte Weiterleitungs-URI eintragen, ID und Secret in `compose.yaml` setzen und `docker compose up -d` ausführen. Google verlangt für OAuth in der Regel eine registrierte Domain; eine private LAN-IP oder ein interner Name kann für die Weiterleitungs-URI ungeeignet sein. Ohne Google-Konfiguration funktioniert die Anmeldung per Passwort. Ein vorhandenes Passwortkonto kann Google im angemeldeten Zustand verknüpfen.
+Konten werden mit E-Mail-Adresse und Passwort (mindestens 12 Zeichen) erstellt. Passwörter werden mit eigenem zufälligem Salt und PBKDF2-HMAC-SHA256 (310.000 Iterationen) gespeichert. Sitzungen liegen serverseitig und laufen nach 30 Tagen ab. Google-Anmeldung ist optional: In der Google Cloud Console einen OAuth-Client vom Typ **Webanwendung** erstellen, `<SIMPLXDMS_PUBLIC_URL>/auth/google/callback` als autorisierte Weiterleitungs-URI eintragen, ID und Secret in `.env` setzen und `docker compose up -d` ausführen. Google verlangt für OAuth in der Regel eine registrierte Domain; eine private LAN-IP oder ein interner Name kann für die Weiterleitungs-URI ungeeignet sein. Ohne Google-Konfiguration funktioniert die Anmeldung per Passwort. Ein vorhandenes Passwortkonto kann Google im angemeldeten Zustand verknüpfen.
 
 Die Anwendung verschickt keine Bestätigungs-E-Mails und hat keine automatische Passwortwiederherstellung. Sichere deshalb die Daten regelmäßig. Sie bietet Verein anlegen, CSV-Import von Schwimmern und Zeiten, DSV7-Import, Optimierung, Ergebnisansicht und CSV-Export.
 

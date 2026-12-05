@@ -1,7 +1,7 @@
 services:
   app:
-    # The release workflow publishes this image to GHCR. The only file needed
-    # on the server is this Compose file; Docker pulls the image automatically.
+    # The release workflow publishes this image to GHCR. Keep deployment
+    # settings in .env; this file describes the container wiring.
     image: ghcr.io/klemensmaentele/simplxdms:latest
     pull_policy: always
     restart: unless-stopped
@@ -12,18 +12,17 @@ services:
     environment:
       SIMPLXDMS_BIND_ADDRESS: 0.0.0.0
       SIMPLXDMS_PORT: 8080
-      # Change this one value to the exact HTTPS address used in the browser.
-      SIMPLXDMS_PUBLIC_URL: https://dms.example.com
+      SIMPLXDMS_PUBLIC_URL: ${SIMPLXDMS_PUBLIC_URL:?Set SIMPLXDMS_PUBLIC_URL in .env}
       SIMPLXDMS_DATA_DIR: /data
-      SIMPLXDMS_LOG_FORMAT: text
-      SIMPLXDMS_LOG_LEVEL: INFO
-      SIMPLXDMS_GOOGLE_CLIENT_ID: ""
-      SIMPLXDMS_GOOGLE_CLIENT_SECRET: ""
-      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
+      SIMPLXDMS_LOG_FORMAT: ${SIMPLXDMS_LOG_FORMAT:-text}
+      SIMPLXDMS_LOG_LEVEL: ${SIMPLXDMS_LOG_LEVEL:-INFO}
+      SIMPLXDMS_GOOGLE_CLIENT_ID: ${SIMPLXDMS_GOOGLE_CLIENT_ID:-}
+      SIMPLXDMS_GOOGLE_CLIENT_SECRET: ${SIMPLXDMS_GOOGLE_CLIENT_SECRET:-}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=75.0}
     volumes:
       - app_data:/data
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${SIMPLXDMS_LOCAL_PORT:-8080}:8080"
     logging:
       driver: local
       options:
